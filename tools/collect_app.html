@@ -1,0 +1,1229 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>BIO·BAND — Trạm Thu Dữ Liệu ESP32-S3</title>
+  <style>
+    :root {
+      --bg: #0d100e;
+      --panel: #151916;
+      --panel-2: #1b211c;
+      --line: #2a322b;
+      --line-strong: #3b463d;
+      --ink: #efeadd;
+      --muted: #9b978a;
+      --cyan: #6ed2d6;
+      --cyan-bg: rgba(110, 210, 214, 0.12);
+      --green: #69d18d;
+      --green-bg: rgba(105, 209, 141, 0.13);
+      --amber: #eab464;
+      --amber-bg: rgba(234, 180, 100, 0.14);
+      --coral: #f07260;
+      --coral-bg: rgba(240, 114, 96, 0.14);
+      --font-ui: "Segoe UI", Tahoma, sans-serif;
+      --font-mono: "Cascadia Mono", "Consolas", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .wrap { width: min(1360px, 100%); margin: 0 auto; padding: 16px 20px 40px; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line-strong);
+      margin-bottom: 16px;
+    }
+    .brand h1 { margin: 0; font-size: 1.2rem; letter-spacing: .08em; }
+    .brand h1 span { color: var(--coral); }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .top-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border: 1px solid var(--line-strong); border-radius: 999px; font-size: 12px;
+      background: var(--panel);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.warn { background: var(--amber); }
+    .dot.err { background: var(--coral); }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--cyan); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 960px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .mode-card {
+      text-align: left; cursor: pointer; background: var(--panel-2);
+      border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+      color: var(--ink); transition: border-color .15s, background .15s;
+    }
+    .mode-card:hover { border-color: var(--cyan); }
+    .mode-card.active {
+      border-color: var(--cyan); background: var(--cyan-bg);
+      box-shadow: inset 0 0 0 1px var(--cyan);
+    }
+    .mode-card .mc-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .mode-card .mc-badge { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: var(--panel); color: var(--cyan); }
+    .mode-card .mc-desc { font-size: 12px; color: var(--muted); }
+
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    input[type="text"], input[type="password"], input[type="date"], select {
+      background: var(--bg); color: var(--ink); border: 1px solid var(--line-strong);
+      border-radius: 6px; padding: 7px 10px; font-size: 13px;
+    }
+    input:focus, select:focus { outline: 2px solid var(--cyan); border-color: var(--cyan); }
+    .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+    .btn {
+      cursor: pointer; border: 1px solid var(--line-strong); background: var(--panel-2);
+      color: var(--ink); border-radius: 7px; padding: 8px 14px; font-size: 13px;
+      font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+      transition: background .12s, border-color .12s, opacity .12s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--cyan); background: #232b24; }
+    .btn:disabled { opacity: .42; cursor: not-allowed; }
+    .btn-primary { background: #194d50; border-color: var(--cyan); color: #ecfeff; }
+    .btn-primary:hover:not(:disabled) { background: #216367; }
+    .btn-green { background: #17492b; border-color: var(--green); color: #eafff2; }
+    .btn-green:hover:not(:disabled) { background: #1e6039; }
+    .btn-amber { background: #4a3515; border-color: var(--amber); color: #fff6e6; }
+    .btn-amber:hover:not(:disabled) { background: #60451b; }
+    .btn-danger { background: #52211b; border-color: var(--coral); color: #fff0ed; }
+    .btn-danger:hover:not(:disabled) { background: #6b2b23; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-lg { padding: 11px 18px; font-size: 14px; }
+
+    .stat-box {
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .stat-val { font-size: 1.25rem; font-weight: 700; margin-top: 3px; font-family: var(--font-mono); }
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .gauge-wrap { margin: 12px 0; }
+    .gauge-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+    .bar-track {
+      width: 100%; height: 14px; background: var(--bg); border: 1px solid var(--line-strong);
+      border-radius: 999px; overflow: hidden;
+    }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width .25s ease; }
+    .bar-fill.warn { background: linear-gradient(90deg, var(--amber), var(--coral)); }
+
+    .state-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 6px; font-size: 12px; font-weight: 700; font-family: var(--font-mono);
+    }
+    .st-open { background: var(--green-bg); color: var(--green); border: 1px solid var(--green); }
+    .st-closed { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber); }
+    .st-acked { background: var(--cyan-bg); color: var(--cyan); border: 1px solid var(--cyan); }
+    .st-deleted { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--line-strong); }
+    .st-offline { background: var(--coral-bg); color: var(--coral); border: 1px solid var(--coral); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+
+    .notice {
+      padding: 10px 12px; border-radius: 8px; font-size: 12.5px; margin-top: 10px;
+      border: 1px solid var(--line-strong); background: var(--panel-2);
+    }
+    .notice.ok { border-color: var(--green); background: var(--green-bg); color: #dcffea; }
+    .notice.warn { border-color: var(--amber); background: var(--amber-bg); color: #ffefd2; }
+    .notice.err { border-color: var(--coral); background: var(--coral-bg); color: #ffe5e0; }
+
+    .console {
+      background: #080a09; border: 1px solid var(--line-strong); border-radius: 8px;
+      padding: 10px; height: 220px; overflow-y: auto; font-family: var(--font-mono);
+      font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+    }
+    .console-line { color: #d5d1c4; }
+    .console-line .ts { color: #6c7268; margin-right: 8px; }
+    .console-line.tx { color: var(--cyan); }
+    .console-line.err { color: var(--coral); }
+
+    .checkline { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; user-select: none; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <h1>BIO<span>·</span>BAND — TRẠM THU DỮ LIỆU ESP32-S3</h1>
+      <p>Theo dõi bộ nhớ · Upload về máy · Xóa sạch &amp; thu tiếp · Hỗ trợ đầy đủ cả Dây (USB) &amp; Mạng (WiFi)</p>
+    </div>
+    <div class="top-controls">
+      <label class="field" style="flex-direction:row;align-items:center;gap:6px;">
+        <span>Ngày thu:</span>
+        <input id="dateInput" type="date">
+      </label>
+      <label class="checkline">
+        <input id="autoRefreshChk" type="checkbox" checked>
+        <span>Tự cập nhật (1s)</span>
+      </label>
+      <button id="refreshNowBtn" class="btn btn-sm" type="button">↻ Làm mới</button>
+      <span class="pill"><span id="netDot" class="dot"></span><span id="netPillText">Mạng: Chưa kết nối</span></span>
+      <span class="pill"><span id="usbDot" class="dot"></span><span id="usbPillText">Dây USB: Ngắt</span></span>
+    </div>
+  </header>
+
+  <!-- 1. CONNECTION MODE SELECTOR + EASY WIFI SETUP -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">1. Chọn kiểu kết nối &amp; Cài đặt WiFi nhanh</div>
+      <button id="toggleCompareBtn" class="btn btn-sm" type="button">Xem bảng so sánh Dây vs Mạng</button>
+    </div>
+
+    <div class="grid-3">
+      <button class="mode-card active" data-conn-mode="both" type="button">
+        <div class="mc-title">🔌+📶 Kết hợp (Dây + Mạng) <span class="mc-badge">Tự động</span></div>
+        <div class="mc-desc">Ưu tiên WiFi khi đã có IP (tốc độ nhanh, không vướng dây), tự động dự phòng sang USB nếu mất WiFi. Cắm dây tự bắt được IP.</div>
+      </button>
+      <button class="mode-card" data-conn-mode="wifi" type="button">
+        <div class="mc-title">📶 Chỉ kết nối Mạng (WiFi) <span class="mc-badge">Không dây</span></div>
+        <div class="mc-desc">Đeo vòng tay chạy/đi bộ thoải mái: theo dõi flash real-time, bấm đổi mode WALK/RUN/FALL/ADL/DỪNG, gắn #MARK, Upload .bbin &amp; Xóa flash hoàn toàn từ xa.</div>
+      </button>
+      <button class="mode-card" data-conn-mode="usb" type="button">
+        <div class="mc-title">🔌 Chỉ kết nối Dây (USB Serial) <span class="mc-badge">Không cần WiFi</span></div>
+        <div class="mc-desc">Cắm cáp USB-C là chạy ngay kể cả nơi không có WiFi: xem dung lượng flash, bấm đổi mode, Upload .bbin qua USB, Xóa sạch flash &amp; thu tiếp.</div>
+      </button>
+    </div>
+
+    <div id="compareBox" class="notice" hidden style="margin-top:12px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Tính năng trên Web App</th>
+            <th>Kết nối Dây (USB COM)</th>
+            <th>Kết nối Mạng (WiFi HTTP)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Theo dõi dung lượng Flash, số mẫu, mode đang thu</td><td>✅ Live mỗi 1s qua <code>#LOGINFO</code></td><td>✅ Live mỗi 1s qua <code>/data</code> + <code>/log/info</code></td></tr>
+          <tr><td>Bắt đầu / Đổi mode (WALK, RUN, FALL, ADL) &amp; Đóng phiên</td><td>✅ Bấm nút (<code>#MODE,0..4</code>)</td><td>✅ Bấm nút từ xa (<code>POST /log/mode</code>)</td></tr>
+          <tr><td>Upload file .bbin từ ESP32 → Máy tính (CRC + SHA-256)</td><td>✅ Kéo qua USB (<code>#LOGREAD</code>), không cần WiFi</td><td>✅ Tải nhanh qua WiFi (<code>/log/block</code>)</td></tr>
+          <tr><td>Xóa mọi thứ trên Flash ESP32 &amp; Bắt đầu thu tiếp</td><td>✅ <code>#LOGACK</code> + <code>#LOGDEL</code> + <code>#MODE</code></td><td>✅ <code>/log/ack</code> + <code>/log/delete</code> + <code>/log/mode</code></td></tr>
+          <tr><td>Đổi mạng WiFi bằng Tên + Mật khẩu</td><td>✅ Gửi qua USB, mạch tự lưu &amp; báo IP mới lên app</td><td>✅ Gửi qua HTTP <code>/wifi_save</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-3" style="margin-top:14px;">
+      <!-- USB box -->
+      <div id="usbConfigPanel" class="stat-box">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong>🔌 Dây USB (Cổng COM)</strong>
+          <button id="scanPortsBtn" class="btn btn-sm" type="button">Quét COM</button>
+        </div>
+        <div class="row">
+          <label class="field" style="flex:1;min-width:160px;">
+            <span>Cổng COM</span>
+            <select id="portSelect"></select>
+          </label>
+          <label class="field" style="width:92px;">
+            <span>Baud</span>
+            <select id="baudSelect">
+              <option value="115200" selected>115200</option>
+              <option value="921600">921600</option>
+            </select>
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button id="usbConnectBtn" class="btn btn-primary btn-sm" type="button">Kết nối USB</button>
+          <button id="usbDisconnectBtn" class="btn btn-sm" type="button" disabled>Ngắt USB</button>
+        </div>
+      </div>
+
+      <!-- Easy WiFi Setup -->
+      <div class="stat-box">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong>🔑 Kết nối WiFi mới (Chỉ cần Tên + Pass)</strong>
+        </div>
+        <div class="row">
+          <label class="field" style="flex:1;min-width:130px;">
+            <span>Tên WiFi (2.4 GHz)</span>
+            <input id="wifiSsidInput" type="text" placeholder="vd: Nha_Wifi">
+          </label>
+          <label class="field" style="flex:1;min-width:130px;">
+            <span>Mật khẩu WiFi</span>
+            <input id="wifiPassInput" type="password" placeholder="bỏ trống nếu mạng mở">
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button id="wifiSaveBtn" class="btn btn-green btn-sm" type="button">Lưu &amp; Tự kết nối WiFi</button>
+          <span id="wifiSetupStatus" class="small muted"></span>
+        </div>
+      </div>
+
+      <!-- Current IP box -->
+      <div id="wifiConfigPanel" class="stat-box">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong>📶 Địa chỉ Mạng của ESP32</strong>
+        </div>
+        <div class="row">
+          <label class="field" style="flex:1;min-width:160px;">
+            <span>IP / Host ESP32</span>
+            <input id="hostInput" type="text" placeholder="vd: 192.168.1.50">
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button id="useUsbIpBtn" class="btn btn-sm" type="button" disabled>Lấy IP từ USB</button>
+          <button id="useApIpBtn" class="btn btn-sm" type="button">AP 192.168.4.1</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. LIVE ESP32 DATA MONITOR -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">2. Lượng dữ liệu đang &amp; đã thu trên ESP32 <span id="activePathTag" class="small muted"></span></div>
+      <div>
+        <span id="logStateBadge" class="state-badge st-offline">CHƯA KẾT NỐI</span>
+      </div>
+    </div>
+
+    <div class="gauge-wrap">
+      <div class="gauge-head">
+        <span>Dung lượng bộ nhớ Flash đang dùng (<strong id="slotsText">-- / 4161</strong> slot · <strong id="blocksText">-- / 3600</strong> block DATA)</span>
+        <span><strong id="pctText">--%</strong> · Còn trống: <strong id="freeText">--</strong></span>
+      </div>
+      <div class="bar-track"><div id="flashBarFill" class="bar-fill"></div></div>
+    </div>
+
+    <div class="grid-4">
+      <div class="stat-box">
+        <div class="stat-label">Phiên hiện tại (Session)</div>
+        <div id="statSession" class="stat-val">--</div>
+        <div id="statUploadFlag" class="stat-sub">Chờ dữ liệu...</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Số mẫu đã thu (50 Hz)</div>
+        <div id="statSamples" class="stat-val">--</div>
+        <div id="statDuration" class="stat-sub">Thời lượng: --</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Mode đang chọn</div>
+        <div id="statMode" class="stat-val">--</div>
+        <div id="statModesList" class="stat-sub">Các mode trong phiên: --</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Cảm biến &amp; Mạch Live</div>
+        <div id="statAcc" class="stat-val">-- m/s²</div>
+        <div id="statHealth" class="stat-sub">Impacts: -- · RSSI: -- · Temp: --</div>
+      </div>
+    </div>
+
+    <div id="uploadRequestBanner" class="notice warn" hidden>
+      📢 <strong>Vòng tay vừa bấm 3 chạm yêu cầu UPLOAD!</strong> Dữ liệu đã đóng an toàn, anh có thể bấm nút <strong>Upload từ ESP lên máy tính</strong> ngay bên dưới.
+    </div>
+  </section>
+
+  <!-- 2b. SOP 20 NGUOI: THEO DOI TUNG TRIAL -->
+  <section class="card" id="sopCard">
+    <div class="card-head">
+      <div class="card-title">2b. SOP 20 người — theo dõi từng trial <span class="small muted">(mỗi trial: mark mã → thực hiện → mark END)</span></div>
+      <span id="sopCounter" class="small muted">Mark: 0 / 77</span>
+    </div>
+    <div class="row" style="margin-bottom:10px;">
+      <label class="field" style="width:130px;">
+        <span>Mã người</span>
+        <select id="sopSubject"></select>
+      </label>
+      <div class="stat-box" style="min-width:150px;">
+        <div class="stat-label">Tay đang đeo</div>
+        <div id="sopHand" class="stat-val">TRÁI</div>
+      </div>
+      <button id="sopHandBtn" class="btn btn-amber" type="button">↔ Đổi sang tay PHẢI (HAND_R)</button>
+      <button id="sopVoidBtn" class="btn btn-danger btn-sm" type="button" title="Trial hỏng: gửi VOID_&lt;mã&gt; thay cho END, rồi làm lại">✖ VOID trial đang mở</button>
+      <button id="sopResetBtn" class="btn btn-sm" type="button" title="Chỉ xóa tiến độ hiển thị trên trình duyệt, không đụng dữ liệu trên vòng tay">↺ Xóa tiến độ người này</button>
+    </div>
+    <div id="sopNotice" class="notice" hidden></div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>#</th><th>Mã</th><th>Hoạt động</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody id="sopTrialsBody"><tr><td colspan="5" class="muted">Đang tải danh sách trial...</td></tr></tbody>
+      </table>
+    </div>
+    <div id="sopMarkLog" class="small muted" style="margin-top:8px;"></div>
+    <div class="small muted" style="margin-top:6px;">Tiến độ lưu trong trình duyệt theo (ngày, mã người). Số mark kỳ vọng = 77 + 2 cho mỗi VOID. Sau khi tải, app tự kiểm lại thứ tự mark từ file.</div>
+  </section>
+
+  <!-- 3. ACTION BUTTONS -->
+  <div class="grid-2">
+    <!-- Upload & Wipe -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">3A. Upload lên máy tính · Xóa phiên · Bắt đầu lại</div>
+      </div>
+
+      <div class="row" style="margin-bottom:12px;">
+        <button id="pullBtn" class="btn btn-primary btn-lg" type="button">⬆ Upload từ ESP lên máy tính</button>
+        <button id="wipeBtn" class="btn btn-amber btn-lg" type="button" title="Xóa phiên trên ESP32 rồi dừng chờ, KHÔNG tự bắt đầu thu lại">🗑 Xóa phiên (chưa thu lại)</button>
+        <button id="startNextBtn" class="btn btn-green btn-lg" type="button" title="Bắt đầu thu phiên mới theo mode đã chọn ở dưới">▶ Bắt đầu thu lại</button>
+        <button id="wipeNextBtn" class="btn btn-lg" type="button" title="Xóa sạch rồi tự động bắt đầu ngay phiên mới">🔄 Xóa &amp; Bắt đầu ngay</button>
+      </div>
+
+      <div class="row" style="margin-bottom:10px;">
+        <label class="field" style="min-width:170px;">
+          <span>Mode để Bắt đầu lại / Thu tiếp</span>
+          <select id="nextModeSelect">
+            <option value="1">1 — WALK (Đi bộ)</option>
+            <option value="2">2 — RUN (Chạy)</option>
+            <option value="3">3 — FALL (Té ngã)</option>
+            <option value="4">4 — ADL (Sinh hoạt)</option>
+          </select>
+        </label>
+        <label class="field" style="width:130px;">
+          <span>Nhãn RUN</span>
+          <select id="runLabelSelect">
+            <option value="run_slow" selected>run_slow</option>
+            <option value="run_fast">run_fast</option>
+          </select>
+        </label>
+        <label class="field" style="width:120px;">
+          <span>Nhãn ADL</span>
+          <select id="adlLabelSelect">
+            <option value="adl" selected>adl</option>
+            <option value="static">static</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="row" style="gap:16px;">
+        <label class="checkline"><input id="autoImportChk" type="checkbox" checked><span>Tự động xuất CSV sau khi Upload</span></label>
+        <label class="checkline"><input id="autoAckChk" type="checkbox" checked><span>Tự gửi ACK sau khi verify SHA-256</span></label>
+        <label class="checkline"><input id="allowPartialChk" type="checkbox"><span>Cho phép tải tạm khi đang ghi</span></label>
+        <label class="checkline"><input id="forceWipeChk" type="checkbox"><span>Xóa nhanh (bỏ qua kiểm tra đã tải về máy)</span></label>
+      </div>
+
+      <div id="pullProgressWrap" class="gauge-wrap" hidden style="margin-top:14px;">
+        <div class="gauge-head">
+          <span id="pullMsg">Đang tải...</span>
+          <span id="pullPct" class="mono">0%</span>
+        </div>
+        <div class="bar-track"><div id="pullBarFill" class="bar-fill"></div></div>
+      </div>
+
+      <div id="actionAlert" class="notice" hidden></div>
+    </section>
+
+    <!-- Recording Control Buttons -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">3B. Nút điều khiển thu trên ESP32 (thay gõ lệnh)</div>
+        <span id="ctrlTransportNote" class="small muted">Hoạt động qua cả WiFi lẫn USB</span>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div class="small muted" style="margin-bottom:6px;">Bắt đầu / Đổi chế độ thu hoặc Đóng phiên:</div>
+        <div class="row">
+          <button class="btn ctrl-mode-btn" data-mode="1" type="button">🚶 WALK</button>
+          <button class="btn ctrl-mode-btn" data-mode="2" type="button">🏃 RUN</button>
+          <button class="btn ctrl-mode-btn" data-mode="3" type="button">⚠ FALL</button>
+          <button class="btn ctrl-mode-btn" data-mode="4" type="button">🏠 ADL</button>
+          <button class="btn btn-danger ctrl-mode-btn" data-mode="0" type="button">⏹ Dừng &amp; Đóng phiên</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div class="small muted" style="margin-bottom:6px;">Đánh dấu sự kiện (<code>#MARK</code> — qua WiFi hoặc USB):</div>
+        <div class="row">
+          <input id="markInput" type="text" placeholder="vd: F01 hoặc WALK_START" style="flex:1;min-width:150px;">
+          <button id="sendMarkBtn" class="btn btn-primary" type="button">🏷 Gửi MARK</button>
+          <button class="btn btn-sm mark-preset" data-label="START" type="button">START</button>
+          <button class="btn btn-sm mark-preset" data-label="F01" type="button">F01</button>
+          <button class="btn btn-sm mark-preset" data-label="END" type="button">END</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="small muted" style="margin-bottom:6px;">Tiện ích nhanh qua USB:</div>
+        <div class="row">
+          <button class="btn btn-sm usb-quick-btn" data-cmd="#PERF" type="button">📊 Kiểm tra #PERF</button>
+          <button class="btn btn-sm usb-quick-btn" data-cmd="#WIFIAP" type="button">📡 Bật AP BioBand-Setup</button>
+          <button class="btn btn-sm usb-quick-btn" data-cmd="#WIFIDEFAULT" type="button">↩ Về WiFi mặc định</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 4. PC LOCAL FILES -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">4. Dữ liệu đã lưu trên máy tính (<code id="localFolderLabel">dataset/owner/</code>)</div>
+      <span id="localCount" class="small muted">0 phiên</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Session ID</th>
+            <th>File .bbin</th>
+            <th>Số slot / mẫu</th>
+            <th>Dung lượng</th>
+            <th>Mode</th>
+            <th>Toàn vẹn</th>
+            <th>CSV trên máy</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="localFilesBody">
+          <tr><td colspan="8" class="muted">Chưa có file .bbin nào trong ngày đã chọn.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. SERIAL CONSOLE -->
+  <section id="serialConsoleCard" class="card">
+    <div class="card-head">
+      <div class="card-title">5. Nhật ký USB Serial trực tiếp</div>
+      <div class="row">
+        <input id="rawCmdInput" type="text" placeholder="Gửi lệnh tay nếu cần (vd: #PERF)" style="width:240px;">
+        <button id="rawCmdBtn" class="btn btn-sm" type="button">Gửi</button>
+        <button id="clearConsoleBtn" class="btn btn-sm" type="button">Xóa màn hình</button>
+      </div>
+    </div>
+    <div id="serialConsole" class="console"></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    connMode: localStorage.getItem("bb_conn_mode") || "both",
+    host: localStorage.getItem("bb_host") || "",
+    lastDiscoveredIp: "",
+    latestBoard: null,
+    latestSerial: null,
+    latestPull: null,
+    polling: false,
+  };
+
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, "0");
+  const dd = String(today.getDate()).padStart(2, "0");
+  $("dateInput").value = `${yyyy}-${mm}-${dd}`;
+  $("hostInput").value = state.host;
+
+  function showNotice(msg, kind = "ok") {
+    const el = $("actionAlert");
+    el.hidden = false;
+    el.className = `notice ${kind}`;
+    el.textContent = msg;
+  }
+
+  function applyConnMode(mode) {
+    state.connMode = mode;
+    localStorage.setItem("bb_conn_mode", mode);
+    document.querySelectorAll(".mode-card").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.connMode === mode);
+    });
+    const showWifi = mode === "both" || mode === "wifi";
+    const showUsb = mode === "both" || mode === "usb";
+    $("wifiConfigPanel").style.opacity = showWifi ? "1" : "0.55";
+    $("usbConfigPanel").style.opacity = showUsb ? "1" : "0.55";
+    $("serialConsoleCard").hidden = mode === "wifi";
+  }
+
+  document.querySelectorAll(".mode-card").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyConnMode(btn.dataset.connMode);
+      refreshState();
+    });
+  });
+  applyConnMode(state.connMode);
+
+  $("toggleCompareBtn").addEventListener("click", () => {
+    $("compareBox").hidden = !$("compareBox").hidden;
+  });
+
+  $("hostInput").addEventListener("input", () => {
+    state.host = $("hostInput").value.trim();
+    localStorage.setItem("bb_host", state.host);
+  });
+
+  $("useApIpBtn").addEventListener("click", () => {
+    $("hostInput").value = "192.168.4.1";
+    state.host = "192.168.4.1";
+    localStorage.setItem("bb_host", state.host);
+    refreshState();
+  });
+
+  $("useUsbIpBtn").addEventListener("click", () => {
+    if (state.lastDiscoveredIp) {
+      $("hostInput").value = state.lastDiscoveredIp;
+      state.host = state.lastDiscoveredIp;
+      localStorage.setItem("bb_host", state.host);
+      refreshState();
+    }
+  });
+
+  async function apiGet(url) {
+    const res = await fetch(url, { cache: "no-store" });
+    return res.json();
+  }
+
+  async function apiPost(url, payload) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+    });
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    return data;
+  }
+
+  async function loadPorts() {
+    try {
+      const data = await apiGet("/api/ports");
+      const sel = $("portSelect");
+      const prev = sel.value;
+      sel.innerHTML = "";
+      if (!data.ports || data.ports.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = data.has_pyserial ? "Không thấy cổng COM nào" : "Thiếu pyserial";
+        sel.appendChild(opt);
+        return;
+      }
+      data.ports.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.device;
+        const tag = p.is_espressif ? " ★ ESP32-S3" : (p.recommended ? " (USB)" : "");
+        opt.textContent = `${p.device}${tag} — ${p.description}`;
+        sel.appendChild(opt);
+      });
+      if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    } catch (err) {
+      showNotice(`Không quét được cổng COM: ${err.message}`, "err");
+    }
+  }
+
+  function formatDuration(ms) {
+    if (!ms || ms < 0) return "00:00";
+    const totalSec = Math.floor(ms / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return h > 0
+      ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+      : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function formatBytes(b) {
+    if (!b) return "0 B";
+    if (b < 1024) return `${b} B`;
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+    return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function renderBoard(board) {
+    state.latestBoard = board;
+    const badge = $("logStateBadge");
+    const wifiReachable = Boolean(board && board.reachable && board.transport === "wifi");
+    if (wifiReachable) {
+      $("netDot").className = "dot ok";
+      $("netPillText").textContent = `Mạng: ${board.base_url.replace("http://", "")}`;
+    } else {
+      $("netDot").className = state.host ? "dot err" : "dot";
+      $("netPillText").textContent = state.host ? `Mạng: Chưa tới được (${state.host})` : "Mạng: Chưa có IP";
+    }
+
+    if (!board || !board.reachable) {
+      $("activePathTag").textContent = "";
+      badge.className = "state-badge st-offline";
+      badge.textContent = "CHƯA KẾT NỐI";
+      $("slotsText").textContent = "-- / 4161";
+      $("blocksText").textContent = "-- / 3600";
+      $("pctText").textContent = "--%";
+      $("freeText").textContent = "--";
+      $("flashBarFill").style.width = "0%";
+      $("statSession").textContent = "--";
+      $("statUploadFlag").textContent = board && board.error ? board.error : "Chờ kết nối ESP32...";
+      $("statSamples").textContent = "--";
+      $("statDuration").textContent = "Thời lượng: --";
+      $("statMode").textContent = "--";
+      $("statModesList").textContent = "Các mode trong phiên: --";
+      $("statAcc").textContent = "-- m/s²";
+      $("statHealth").textContent = "Impacts: -- · RSSI: -- · Temp: --";
+      $("uploadRequestBanner").hidden = true;
+      return;
+    }
+
+    $("activePathTag").textContent = board.transport === "wifi" ? "— đang đọc qua 📶 WiFi" : `— đang đọc qua 🔌 ${board.base_url}`;
+    const lg = board.log_info || (board.data && board.data.log) || {};
+    const dt = board.data || {};
+    const st = String(lg.state || "unknown").toLowerCase();
+    const stateMap = {
+      open: ["ĐANG THU (open)", "st-open"],
+      closed: ["ĐÃ ĐÓNG - CHỜ TẢI (closed)", "st-closed"],
+      acked: ["ĐÃ ACK - CHỜ XÓA (acked)", "st-acked"],
+      deleted: ["TRỐNG - SẴN SÀNG (deleted)", "st-deleted"],
+    };
+    const [label, cls] = stateMap[st] || [st.toUpperCase(), "st-deleted"];
+    badge.className = `state-badge ${cls}`;
+    badge.textContent = label;
+
+    const slots = Number(lg.slots || 0);
+    const maxSlots = Number(lg.max_slots || 4161);
+    const blocks = Number(lg.data_blocks || 0);
+    const freeSlots = Number(lg.free_slots ?? Math.max(0, maxSlots - slots));
+    const pct = maxSlots > 0 ? Math.min(100, (slots * 100) / maxSlots) : 0;
+    const freeMins = Math.floor((freeSlots * 50) / (50 * 60));
+
+    $("slotsText").textContent = `${slots.toLocaleString()} / ${maxSlots.toLocaleString()}`;
+    $("blocksText").textContent = `${blocks.toLocaleString()} / 3600`;
+    $("pctText").textContent = `${pct.toFixed(1)}%`;
+    $("freeText").textContent = `${freeSlots.toLocaleString()} slot (~${freeMins} phút)`;
+    $("flashBarFill").style.width = `${pct.toFixed(1)}%`;
+    $("flashBarFill").classList.toggle("warn", pct >= 85);
+
+    $("statSession").textContent = lg.session || (lg.session_id ? `S${lg.session_id}` : "--");
+    $("statUploadFlag").textContent = lg.acked
+      ? "Đã xác nhận (ACK) trên board"
+      : (lg.sha256 ? `SHA256: ${String(lg.sha256).slice(0, 12)}...` : "Chưa chốt SHA-256 (đang mở hoặc trống)");
+
+    const samples = Number(lg.samples || 0);
+    $("statSamples").textContent = samples.toLocaleString();
+    const durMs = lg.duration_ms != null ? Number(lg.duration_ms) : Math.round((samples / 50) * 1000);
+    $("statDuration").textContent = `Thời lượng: ${formatDuration(durMs)}`;
+
+    $("statMode").textContent = dt.mode || "--";
+    const modesArr = Array.isArray(lg.modes) && lg.modes.length ? lg.modes.join(", ") : "chưa có";
+    $("statModesList").textContent = `Các mode trong phiên: ${modesArr}`;
+
+    const acc = dt.acc != null ? Number(dt.acc).toFixed(2) : "--";
+    const rssi = dt.rssi != null ? `${dt.rssi} dBm` : (dt.wifi ? "Đã nối WiFi" : "--");
+    const temp = dt.chip_c != null ? `${Number(dt.chip_c).toFixed(1)}°C` : "--";
+    const impacts = lg.impact_count != null ? lg.impact_count : "--";
+    $("statAcc").textContent = `${acc} m/s²`;
+    $("statHealth").textContent = `Impacts: ${impacts} · WiFi: ${rssi} · Temp: ${temp}`;
+
+    $("uploadRequestBanner").hidden = !lg.upload_requested;
+  }
+
+  function renderSerial(ser) {
+    state.latestSerial = ser;
+    const connected = Boolean(ser && ser.connected);
+    const reconnecting = Boolean(ser && ser.reconnecting);
+    $("usbDot").className = connected ? "dot ok" : (reconnecting ? "dot warn" : "dot");
+    $("usbPillText").textContent = connected
+      ? `Dây USB: ${ser.port}`
+      : (reconnecting ? `Dây USB: Đang nối lại ${ser.port}...` : "Dây USB: Ngắt");
+    $("usbConnectBtn").disabled = connected || reconnecting;
+    $("usbDisconnectBtn").disabled = !connected && !reconnecting;
+
+    document.querySelectorAll(".usb-quick-btn").forEach((b) => {
+      b.disabled = !connected;
+    });
+    $("rawCmdBtn").disabled = !connected;
+
+    if (ser && ser.wifi_status) {
+      $("wifiSetupStatus").textContent = ser.wifi_status;
+    }
+
+    if (ser && ser.discovered_ip) {
+      const prevIp = state.lastDiscoveredIp;
+      state.lastDiscoveredIp = ser.discovered_ip;
+      $("useUsbIpBtn").disabled = false;
+      $("useUsbIpBtn").textContent = `Lấy IP (${ser.discovered_ip})`;
+      if (!$("hostInput").value.trim() || (prevIp !== ser.discovered_ip && ser.discovered_ip !== state.host)) {
+        $("hostInput").value = ser.discovered_ip;
+        state.host = ser.discovered_ip;
+        localStorage.setItem("bb_host", state.host);
+      }
+    }
+
+    const box = $("serialConsole");
+    const nearBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 28;
+    const lines = (ser && ser.lines) || [];
+    box.innerHTML = lines.map((l) => {
+      const cls = l.text.startsWith(">>>") ? "tx" : (l.text.includes("Lỗi") || l.text.includes("ERR") ? "err" : "");
+      return `<div class="console-line ${cls}"><span class="ts">${escHtml(l.ts)}</span>${escHtml(l.text)}</div>`;
+    }).join("");
+    if (nearBottom) box.scrollTop = box.scrollHeight;
+  }
+
+  function updateButtonsAvailability() {
+    const usbOk = Boolean(state.latestSerial && state.latestSerial.connected);
+    const wifiOk = Boolean(state.latestBoard && state.latestBoard.reachable && state.latestBoard.transport === "wifi");
+    const anyOk = usbOk || wifiOk || Boolean(state.host);
+    document.querySelectorAll(".ctrl-mode-btn").forEach((b) => {
+      b.disabled = !(usbOk || wifiOk);
+    });
+    $("sendMarkBtn").disabled = !anyOk;
+    $("wipeBtn").disabled = !(usbOk || wifiOk);
+    $("startNextBtn").disabled = !(usbOk || wifiOk);
+    $("wipeNextBtn").disabled = !(usbOk || wifiOk);
+    if (!state.latestPull || !state.latestPull.running) {
+      $("pullBtn").disabled = !(usbOk || wifiOk);
+    }
+    $("ctrlTransportNote").textContent = wifiOk
+      ? (usbOk ? "Sẵn sàng (WiFi + USB)" : "Đang điều khiển qua WiFi")
+      : (usbOk ? "Đang điều khiển qua USB" : "Hãy kết nối USB hoặc WiFi");
+  }
+
+  function renderPull(pull) {
+    const prevRunning = state.latestPull && state.latestPull.running;
+    state.latestPull = pull;
+    if (!pull || pull.phase === "idle") {
+      $("pullProgressWrap").hidden = true;
+      return;
+    }
+    $("pullProgressWrap").hidden = false;
+    $("pullBtn").disabled = Boolean(pull.running);
+    $("pullMsg").textContent = pull.message || pull.phase;
+    $("pullPct").textContent = `${Number(pull.percent || 0).toFixed(1)}%`;
+    $("pullBarFill").style.width = `${Number(pull.percent || 0).toFixed(1)}%`;
+
+    if (prevRunning && !pull.running) {
+      if (pull.phase === "error") showNotice(pull.message, "err");
+      else if (pull.phase === "done_with_warning") showNotice(pull.message, "warn");
+      else showNotice(pull.message, "ok");
+    }
+  }
+
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
+  function renderLocalFiles(files, dateStr) {
+    $("localFolderLabel").textContent = `dataset/owner/${dateStr}/raw/`;
+    $("localCount").textContent = `${files.length} phiên đã tải`;
+    const body = $("localFilesBody");
+    if (!files.length) {
+      body.innerHTML = `<tr><td colspan="8" class="muted">Chưa có file .bbin nào trong ngày ${escHtml(dateStr)}.</td></tr>`;
+      return;
+    }
+    body.innerHTML = files.map((f) => {
+      const verBadge = f.verified
+        ? `<span style="color:var(--green)">✔ Đã verify</span>`
+        : `<span style="color:var(--amber)">Chưa đủ</span>`;
+      const ackBadge = f.acked ? " · ACK" : "";
+      const csvCell = f.csv_path
+        ? `<span style="color:var(--green)">✔ ${escHtml(f.csv_path)}</span>`
+        : `<span class="muted">Chưa xuất</span>`;
+      const impBtn = !f.csv_path && f.verified
+        ? `<button class="btn btn-sm import-file-btn" data-path="${escHtml(f.path)}" type="button">Xuất CSV</button>`
+        : "—";
+      return `<tr>
+        <td class="mono">${f.subject ? `<strong>${escHtml(f.subject)}</strong> · ` : ""}${escHtml(f.session_id)}</td>
+        <td class="mono">${escHtml(f.file)}</td>
+        <td class="mono">${escHtml(f.slots ?? "--")} / ${escHtml((f.samples ?? 0).toLocaleString())}</td>
+        <td class="mono">${escHtml(formatBytes(f.bytes))}</td>
+        <td>${escHtml((f.modes || []).join(", ") || "--")}</td>
+        <td>${verBadge}${ackBadge}</td>
+        <td class="mono small">${csvCell}</td>
+        <td>${impBtn}</td>
+      </tr>`;
+    }).join("");
+
+    document.querySelectorAll(".import-file-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          btn.disabled = true;
+          const res = await apiPost("/api/import", {
+            path: btn.dataset.path,
+            run_label: $("runLabelSelect").value,
+            adl_label: $("adlLabelSelect").value,
+          });
+          showNotice(`Đã xuất CSV: ${res.csv_path}`, "ok");
+          refreshState();
+        } catch (err) {
+          showNotice(`Lỗi xuất CSV: ${err.message}`, "err");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  async function refreshState() {
+    if (state.polling) return;
+    state.polling = true;
+    try {
+      const host = $("hostInput").value.trim();
+      const dateStr = $("dateInput").value;
+      const q = new URLSearchParams({ host, date: dateStr, conn_mode: state.connMode });
+      const snap = await apiGet(`/api/state?${q.toString()}`);
+      renderSerial(snap.serial);
+      renderBoard(snap.board);
+      renderPull(snap.pull);
+      renderLocalFiles(snap.local_files || [], snap.date || dateStr);
+      updateButtonsAvailability();
+    } catch (err) {
+      // silent during polling
+    } finally {
+      state.polling = false;
+    }
+  }
+
+  $("refreshNowBtn").addEventListener("click", refreshState);
+  $("dateInput").addEventListener("change", refreshState);
+  $("scanPortsBtn").addEventListener("click", loadPorts);
+
+  $("usbConnectBtn").addEventListener("click", async () => {
+    const port = $("portSelect").value;
+    const baud = Number($("baudSelect").value || 115200);
+    try {
+      const st = await apiPost("/api/serial/connect", { port, baud });
+      renderSerial(st);
+      showNotice(`Đã kết nối USB ${port}.`, "ok");
+      refreshState();
+    } catch (err) {
+      showNotice(err.message, "err");
+    }
+  });
+
+  $("usbDisconnectBtn").addEventListener("click", async () => {
+    try {
+      const st = await apiPost("/api/serial/disconnect", {});
+      renderSerial(st);
+      showNotice("Đã ngắt kết nối USB.", "ok");
+      refreshState();
+    } catch (err) {
+      showNotice(err.message, "err");
+    }
+  });
+
+  $("wifiSaveBtn").addEventListener("click", async () => {
+    const ssid = $("wifiSsidInput").value;
+    const password = $("wifiPassInput").value;
+    if (!ssid) return showNotice("Hãy nhập tên WiFi (SSID).", "warn");
+    try {
+      $("wifiSaveBtn").disabled = true;
+      $("wifiSetupStatus").textContent = "Đang gửi cấu hình WiFi...";
+      const res = await apiPost("/api/wifi/connect", {
+        ssid,
+        password,
+        host: $("hostInput").value.trim(),
+        via: "auto",
+      });
+      $("wifiSetupStatus").textContent = res.message;
+      showNotice(res.message, "ok");
+    } catch (err) {
+      $("wifiSetupStatus").textContent = err.message;
+      showNotice(err.message, "err");
+    } finally {
+      $("wifiSaveBtn").disabled = false;
+    }
+  });
+
+  async function sendRecordMode(modeCode) {
+    const m = Number(modeCode);
+    const via = state.connMode === "both" ? "auto" : state.connMode;
+    const lgs = (state.latestBoard && (state.latestBoard.log_info || (state.latestBoard.data && state.latestBoard.data.log))) || {};
+    const recording = String(lgs.state || "").toLowerCase() === "open";
+    if (m === 0) {
+      if (!window.confirm("Dừng & Đóng phiên: nếu đang WALK/RUN/FALL/ADL thì ĐÓNG NGAY phiên (một người một file bị cắt, lần ghi sau bị chặn tới khi tải + ACK + xóa). " +
+          "Nếu vòng tay đang TẠM DỪNG (giữ nút 3 s) lệnh này không đóng phiên. Cuối buổi SOP đóng bằng 3 lần bấm nhanh. Vẫn gửi?")) return;
+    } else if (recording) {
+      if (!window.confirm("Đang ghi: đổi mode giữa phiên sẽ thêm slot MODE và làm nhãn segment khi import lệch khỏi nhãn theo mark của SOP (cả phiên ở WALK). Vẫn đổi?")) return;
+    }
+    try {
+      const res = await apiPost("/api/board/mode", {
+        mode: m,
+        via,
+        host: $("hostInput").value.trim(),
+      });
+      showNotice(
+        m === 0
+          ? `Đã gửi lệnh DỪNG & ĐÓNG PHIÊN qua ${res.via.toUpperCase()}.`
+          : `Đã bắt đầu mode #${m} qua ${res.via.toUpperCase()}.`,
+        "ok"
+      );
+      setTimeout(refreshState, 300);
+    } catch (err) {
+      showNotice(err.message, "err");
+    }
+  }
+
+  document.querySelectorAll(".ctrl-mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => sendRecordMode(btn.dataset.mode));
+  });
+
+  $("startNextBtn").addEventListener("click", () => sendRecordMode($("nextModeSelect").value));
+
+  document.querySelectorAll(".usb-quick-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      try {
+        await apiPost("/api/serial/cmd", { command: btn.dataset.cmd });
+        showNotice(`Đã gửi ${btn.dataset.cmd} qua USB.`, "ok");
+      } catch (err) {
+        showNotice(err.message, "err");
+      }
+    });
+  });
+
+  async function sendMark(label) {
+    const clean = String(label || "").trim();
+    if (!clean) return showNotice("Hãy nhập nhãn MARK trước.", "warn");
+    try {
+      const via = state.connMode === "both" ? "auto" : state.connMode;
+      await apiPost("/api/board/mark", { label: clean, host: $("hostInput").value.trim(), via });
+      showNotice(`Đã gắn nhãn MARK "${clean}".`, "ok");
+    } catch (err) {
+      showNotice(`Lỗi gửi MARK: ${err.message}`, "err");
+    }
+  }
+
+  $("sendMarkBtn").addEventListener("click", () => sendMark($("markInput").value));
+  document.querySelectorAll(".mark-preset").forEach((b) => {
+    b.addEventListener("click", () => {
+      $("markInput").value = b.dataset.label;
+      sendMark(b.dataset.label);
+    });
+  });
+
+  $("rawCmdBtn").addEventListener("click", async () => {
+    const cmd = $("rawCmdInput").value.trim();
+    if (!cmd) return;
+    try {
+      await apiPost("/api/serial/cmd", { command: cmd });
+      $("rawCmdInput").value = "";
+    } catch (err) {
+      showNotice(err.message, "err");
+    }
+  });
+
+  $("clearConsoleBtn").addEventListener("click", async () => {
+    await apiPost("/api/serial/clear", {});
+    refreshState();
+  });
+
+  $("pullBtn").addEventListener("click", async () => {
+    const transport = state.connMode === "both" ? "auto" : state.connMode;
+    try {
+      const st = await apiPost("/api/pull", {
+        host: $("hostInput").value.trim(),
+        date: $("dateInput").value,
+        transport,
+        ack: $("autoAckChk").checked,
+        auto_import: $("autoImportChk").checked,
+        allow_partial: $("allowPartialChk").checked,
+        run_label: $("runLabelSelect").value,
+        adl_label: $("adlLabelSelect").value,
+        subject: $("sopSubject").value,
+      });
+      renderPull(st);
+    } catch (err) {
+      showNotice(err.message, "err");
+    }
+  });
+
+  async function runWipe(withNextMode) {
+    const skipVerify = $("forceWipeChk").checked;
+    const msg = skipVerify
+      ? (withNextMode
+          ? "Bạn đang bật 'Xóa nhanh'. Dữ liệu trên ESP32 sẽ bị xóa vĩnh viễn và bắt đầu ngay phiên mới. Tiếp tục?"
+          : "Bạn đang bật 'Xóa nhanh'. Dữ liệu trên ESP32 sẽ bị xóa vĩnh viễn và giữ máy ở trạng thái chờ (không tự bắt đầu lại). Tiếp tục?")
+      : (withNextMode
+          ? "Xóa sạch phiên hiện tại trên ESP32 và bắt đầu ngay phiên thu mới?"
+          : "Xác nhận xóa sạch phiên hiện tại trên flash ESP32 (không tự bắt đầu lại — chờ bạn bấm '▶ Bắt đầu thu lại' mới thu tiếp)?");
+    if (!window.confirm(msg)) return;
+
+    const transport = state.connMode === "both" ? "auto" : state.connMode;
+    const nextMode = withNextMode ? Number($("nextModeSelect").value) : null;
+    try {
+      const res = await apiPost("/api/wipe", {
+        host: $("hostInput").value.trim(),
+        date: $("dateInput").value,
+        transport,
+        skip_verify_local: skipVerify,
+        auto_close: true,
+        next_mode: nextMode,
+      });
+      showNotice(res.message, "ok");
+      refreshState();
+    } catch (err) {
+      showNotice(err.message, "err");
+    }
+  }
+
+  $("wipeBtn").addEventListener("click", () => runWipe(false));
+  $("wipeNextBtn").addEventListener("click", () => runWipe(true));
+
+  // ------------------------------------------------------------------ SOP 20 người: theo dõi từng trial
+  const sop = { trials: [], expected: 77, data: null };
+  const SOP_STATE_LABEL = { idle: "chưa làm", open: "ĐANG LÀM — chờ END", done: "xong", void: "VOID (làm lại)" };
+
+  function sopKey() { return `bb_sop_v1_${$("dateInput").value}_${$("sopSubject").value}`; }
+  function sopFresh() { return { hand: "L", status: { L: {}, R: {} }, open: null, okMarks: 0, voids: 0, log: [] }; }
+  function sopLoad() {
+    try { sop.data = JSON.parse(localStorage.getItem(sopKey()) || "null") || sopFresh(); }
+    catch (e) { sop.data = sopFresh(); }
+  }
+  function sopSave() { try { localStorage.setItem(sopKey(), JSON.stringify(sop.data)); } catch (e) { /* private mode */ } }
+  function sopNotice(msg, kind) {
+    const el = $("sopNotice");
+    el.hidden = !msg;
+    el.className = `notice ${kind || "ok"}`;
+    el.textContent = msg || "";
+  }
+  function sopBoardOpen() {
+    const lg = (state.latestBoard && (state.latestBoard.log_info || (state.latestBoard.data && state.latestBoard.data.log))) || {};
+    return String(lg.state || "").toLowerCase() === "open";
+  }
+  async function sopSendMark(label) {
+    const via = state.connMode === "both" ? "auto" : state.connMode;
+    const rec = { label, at: new Date().toLocaleTimeString("vi-VN"), ok: false, err: "" };
+    try {
+      await apiPost("/api/board/mark", { label, host: $("hostInput").value.trim(), via });
+      rec.ok = true;
+      sop.data.okMarks += 1;
+    } catch (err) {
+      rec.err = err.message;
+    }
+    sop.data.log.push(rec);
+    if (sop.data.log.length > 12) sop.data.log.shift();
+    sopSave();
+    return rec;
+  }
+  function sopFail(rec) {
+    sopNotice(`Mark "${rec.label}" KHÔNG vào được: ${rec.err}. ` +
+      "(409 = vòng tay đang tạm dừng hoặc đã đóng phiên: bấm nút ngoài 1 lần để ghi tiếp; 503 = mark chồng lệnh, thử lại.)", "err");
+  }
+  function sopRender() {
+    const d = sop.data;
+    if (!d || !sop.trials.length) return;
+    const hand = d.hand;
+    $("sopHand").textContent = hand === "L" ? "TRÁI" : "PHẢI";
+    const st = d.status[hand];
+    const doneCount = sop.trials.filter((t) => st[t.code] === "done").length;
+    $("sopTrialsBody").innerHTML = sop.trials.map((t, i) => {
+      const s = st[t.code] || "idle";
+      const isOpen = d.open && d.open.hand === hand && d.open.code === t.code;
+      const startBtn = (!d.open && s !== "done")
+        ? `<button class="btn btn-sm btn-primary sop-start" data-code="${escHtml(t.code)}" type="button">▶ Mark ${escHtml(t.code)}</button>` : "";
+      const endBtn = isOpen ? `<button class="btn btn-sm btn-green sop-end" type="button">■ END</button>` : "";
+      const rowStyle = isOpen ? ' style="background:rgba(245,166,35,0.15)"' : "";
+      return `<tr${rowStyle}><td>${i + 1}</td><td class="mono">${escHtml(t.code)}</td><td>${escHtml(t.text)}</td>` +
+             `<td>${escHtml(SOP_STATE_LABEL[s] || s)}</td><td>${startBtn}${endBtn}</td></tr>`;
+    }).join("");
+    document.querySelectorAll(".sop-start").forEach((b) => b.addEventListener("click", () => sopStart(b.dataset.code)));
+    document.querySelectorAll(".sop-end").forEach((b) => b.addEventListener("click", sopEnd));
+    const expected = sop.expected + 2 * d.voids;
+    const off = d.okMarks - expected;
+    $("sopCounter").textContent = `Tay ${hand === "L" ? "TRÁI" : "PHẢI"}: ${doneCount}/${sop.trials.length} trial · Mark gửi được: ${d.okMarks} / ${expected}` +
+      (d.voids ? ` (${d.voids} VOID)` : "");
+    $("sopCounter").style.color = (doneCount === sop.trials.length && hand === "R" && Math.abs(off) > 2) ? "var(--red, #d33)" : "";
+    $("sopHandBtn").disabled = hand === "R" || Boolean(d.open);
+    $("sopVoidBtn").disabled = !d.open;
+    $("sopMarkLog").textContent = d.log.length
+      ? "Mark gần nhất: " + d.log.slice().reverse().map((r) => `${r.at} ${r.label}${r.ok ? " ✔" : " ✘(" + r.err + ")"}`).join(" · ")
+      : "";
+  }
+  async function sopStart(code) {
+    const d = sop.data;
+    if (d.open) return sopNotice(`Trial ${d.open.code} còn mở: gửi END (hoặc VOID) trước.`, "warn");
+    if (!sopBoardOpen()) {
+      if (!window.confirm("Vòng tay không ở trạng thái ĐANG THU (open): mark sẽ bị từ chối. Vẫn gửi?")) return;
+    }
+    const rec = await sopSendMark(code);
+    if (!rec.ok) { sopFail(rec); return sopRender(); }
+    d.status[d.hand][code] = "open";
+    d.open = { hand: d.hand, code };
+    sopNotice(`Đã mark ${code}. Thực hiện trial, xong bấm ■ END.`, "ok");
+    sopSave(); sopRender();
+  }
+  async function sopEnd() {
+    const d = sop.data;
+    if (!d.open) return;
+    const rec = await sopSendMark("END");
+    if (!rec.ok) { sopFail(rec); return sopRender(); }
+    d.status[d.open.hand][d.open.code] = "done";
+    sopNotice(`Xong ${d.open.code}. Nghỉ ≥ 45 s sau ngã, ≥ 20 s sau ADL/near-fall.`, "ok");
+    d.open = null;
+    sopSave(); sopRender();
+  }
+  async function sopVoid() {
+    const d = sop.data;
+    if (!d.open) return;
+    const code = d.open.code;
+    if (!window.confirm(`Đánh dấu trial ${code} là hỏng (VOID_${code}) và làm lại?`)) return;
+    const rec = await sopSendMark(`VOID_${code}`);
+    if (!rec.ok) { sopFail(rec); return sopRender(); }
+    d.status[d.open.hand][code] = "void";
+    d.voids += 1;
+    d.open = null;
+    sopNotice(`Đã VOID ${code}. Làm lại: bấm ▶ Mark ${code}.`, "warn");
+    sopSave(); sopRender();
+  }
+  async function sopHandR() {
+    const d = sop.data;
+    if (d.open) return sopNotice(`Trial ${d.open.code} còn mở: gửi END trước khi đổi tay.`, "warn");
+    const doneCount = sop.trials.filter((t) => d.status.L[t.code] === "done").length;
+    if (doneCount < sop.trials.length &&
+        !window.confirm(`Tay TRÁI mới xong ${doneCount}/${sop.trials.length} trial. Vẫn đổi sang tay PHẢI?`)) return;
+    const rec = await sopSendMark("HAND_R");
+    if (!rec.ok) { sopFail(rec); return sopRender(); }
+    d.hand = "R";
+    sopNotice("Đã gửi HAND_R. Clap 3 lần, tháo board, đeo tay phải, nghỉ 60 s, clap 3 lần rồi làm vòng 2.", "ok");
+    sopSave(); sopRender();
+  }
+  function sopInit() {
+    const sel = $("sopSubject");
+    sel.innerHTML = '<option value="">— chưa chọn —</option>' +
+      Array.from({ length: 20 }, (_, i) => `S${String(i + 1).padStart(2, "0")}`).map((s) => `<option value="${s}">${s}</option>`).join("");
+    sel.value = localStorage.getItem("bb_sop_subject") || "";
+    sel.addEventListener("change", () => {
+      localStorage.setItem("bb_sop_subject", sel.value);
+      sopLoad(); sopRender();
+    });
+    $("dateInput").addEventListener("change", () => { sopLoad(); sopRender(); });
+    $("sopHandBtn").addEventListener("click", sopHandR);
+    $("sopVoidBtn").addEventListener("click", sopVoid);
+    $("sopResetBtn").addEventListener("click", () => {
+      if (!window.confirm("Xóa tiến độ hiển thị của người này trên trình duyệt? (Không đụng dữ liệu trên vòng tay.)")) return;
+      sop.data = sopFresh(); sopSave(); sopNotice("", "ok"); sopRender();
+    });
+    apiGet("/api/sop/protocol").then((p) => {
+      sop.trials = p.trials || [];
+      sop.expected = p.expected_marks || 77;
+      sopLoad(); sopRender();
+    }).catch((err) => {
+      $("sopTrialsBody").innerHTML = `<tr><td colspan="5" class="muted">Không tải được danh sách trial: ${escHtml(err.message)}</td></tr>`;
+    });
+  }
+  sopInit();
+
+  loadPorts();
+  refreshState();
+  setInterval(() => {
+    if ($("autoRefreshChk").checked) refreshState();
+  }, 1000);
+})();
+</script>
+</body>
+</html>
